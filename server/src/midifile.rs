@@ -520,4 +520,45 @@ mod tests {
             assert!(silent.is_empty(), "{name}: stumme Takte {silent:?}");
         }
     }
+
+    /// 3/4-Fassungen von Akkord- und wilder Version: Taktart, Länge, das Motiv im echten
+    /// Rhythmus lang–kurz–kurz–lang (Glocken, Takt 1), und die 6-Synth-Sätze (gleich lang,
+    /// Poly ≤ 3 Stimmen, Mono einstimmig, keine stummen Takte außer Einsatz-Staffelung/Generalpause).
+    #[test]
+    fn bundled_shchedryk_three_four_versions() {
+        // Gleiche Zeitachse wie die 4/4-Fassungen: ♩ = 180, ein Akkord = zwei 3/4-Takte.
+        // Stumm erlaubt: Einsatz-Staffelung (3/4-Takte 1–8), Generalpause der wilden Version (161–162).
+        for (version, secs, pause) in [("chord-version-3-4", 145.0..=160.0, None), ("wild-version-3-4", 160.0..=175.0, Some(161))] {
+            let full = bundled(&format!("Shchedryk-{version}.mid"));
+            assert_eq!(full.time_sig, (3, 4), "{version}");
+            assert_eq!(track_names(&full).len(), 10, "{version}");
+            let seconds = full.total_beats * 60.0 / full.bpm;
+            assert!(secs.contains(&seconds), "{version}: {seconds}s");
+            let bells = full.tracks.iter().find(|t| t.name == "Bells").unwrap();
+            let lens: Vec<f64> = bells.notes.iter().take(4).map(|n| (n.len * 4.0).round() / 4.0).collect();
+            assert_eq!(lens, [1.0, 0.5, 0.5, 1.0], "{version}: Motiv-Rhythmus");
+            for (name, limit) in [
+                ("poly-3-voices", 3),
+                ("soprano-1-mono", 1),
+                ("soprano-2-mono", 1),
+                ("tenor-2-mono", 1),
+                ("bass-1-mono", 1),
+                ("bass-2-mono", 1),
+            ] {
+                let p = bundled(&format!("Shchedryk-{version}-6synth-{name}.mid"));
+                assert!((p.total_beats - full.total_beats).abs() < 0.1, "{version}/{name}: {}", p.total_beats);
+                let mut n: Vec<(f64, f64)> = p.tracks.iter().flat_map(|t| t.notes.iter().map(|n| (n.start, n.len))).collect();
+                n.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+                let max_voices = n.iter().map(|a| n.iter().filter(|b| b.0 <= a.0 && a.0 < b.0 + b.1).count()).max().unwrap();
+                assert!(max_voices <= limit, "{version}/{name}: {max_voices} Stimmen");
+                let bars = (full.total_beats / 3.0).ceil() as usize;
+                let silent: Vec<usize> = (0..bars)
+                    .filter(|&b| !n.iter().any(|x| x.0 < (b as f64 + 1.0) * 3.0 && x.0 + x.1 > b as f64 * 3.0))
+                    .map(|b| b + 1)
+                    .filter(|b| *b > 8 && pause.is_none_or(|p| *b != p && *b != p + 1))
+                    .collect();
+                assert!(silent.is_empty(), "{version}/{name}: stumme Takte {silent:?}");
+            }
+        }
+    }
 }

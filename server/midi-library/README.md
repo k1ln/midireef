@@ -2,7 +2,7 @@
 
 Royalty-free MIDI files for auditioning and cutting into melody blocks (Block Library → Melody → *Import from MIDI file…*, with search).
 
-1023 files. Everything is **public domain or CC0**, with one exception:
+1037 files. Everything is **public domain or CC0**, with one exception:
 
 - `clair-de-lune/Clair-de-Lune-piano-midi-de-performance.mid` is **CC BY-SA 3.0 de** — credit Bernd Krueger, piano-midi.de; derivatives must be shared under the same licence. Added on request.
 
@@ -83,7 +83,7 @@ Basslines and ground basses
 - `Walking-Bass1.mid` — Public domain — [source](https://commons.wikimedia.org/wiki/File%3AWalking-Bass1.mid)
 - `Walkingbass.mid` — Public domain — [source](https://commons.wikimedia.org/wiki/File%3AWalkingbass.mid)
 
-## christmas (23)
+## christmas (37)
 
 Christmas carols
 
@@ -95,6 +95,8 @@ Christmas carols
 - **6-synth set** for the chord version (one 3-voice poly synth + five mono synths, all the same length): `Shchedryk-chord-version-6synth-poly-3-voices.mid` (Alto 1, Alto 2, Tenor 1), `…-6synth-soprano-1-mono.mid`, `…-6synth-soprano-2-mono.mid`, `…-6synth-tenor-2-mono.mid`, plus the two choir-bass files above (`…-choir-bass-1-mono.mid`, `…-choir-bass-2-mono.mid`). The bells and the moving bass line are left out; because the choir rests in the intro, these files fill it (not in the full file): Soprano 1 plays the bells ostinato from bar 1, Soprano 2 joins it an octave lower from bar 5, Tenor 2 and the poly synth hold a soft G-minor chord from bar 5.
 - `Shchedryk-wild-version.mid` — the chord version (bars 1–72 identical) with a new ending: an 8-bar **explosion** (bars 73–80: two chords per bar incl. A♭(♯11) and D7(♭9), choir hammering the motif rhythm in sixteenths, sopranos screaming the motif an octave up with Soprano 2 echoing a sixteenth late, bells and bass in sixteenths, a D7(♭9) tremolo and one beat of total silence) and a **dark ending** (bar 81: bells alone play the motif slowly; bars 82–84: hushed low G minor, Soprano 1 sings the motif one last time and settles on G). 84 bars, ~2:48. One file with all tracks (8 choir voices, Bells, Bass).
 - `Shchedryk-wild-6synth-*.mid` — the wild version for six synths, all the same length: `poly-3-voices` (Alto 1, Alto 2, Tenor 1) and five mono synths (`soprano-1-mono`, `soprano-2-mono`, `tenor-2-mono`, `bass-1-mono`, `bass-2-mono`). Bells and the moving bass are left out; these files fill the intro (Soprano 1 plays the bells ostinato, others join at bar 5) and Soprano 1 takes the bells' slow motif in bar 81.
+- `Shchedryk-chord-version-3-4.mid`, `Shchedryk-wild-version-3-4.mid` — the chord and wild versions in **3/4** at the same speed and length as the 4/4 versions (♩ = 180, every chord lasts two 3/4 bars = 2 s; ~2:32 and ~2:48), so the motif keeps its real rhythm everywhere: long–short–short–long (quarter, two eighths, quarter) once per second in the bells and the fast sections, half–quarter | quarter–half over each chord in the slow sections, twice per bar in sixteenths in the explosion. Before the explosion the sopranos hold D for a bar, then run D–E–F♯–G–A–B♭ (Leontovych's run). One file each with all tracks (8 choir voices, Bells, Bass).
+- `Shchedryk-chord-version-3-4-6synth-*.mid`, `Shchedryk-wild-version-3-4-6synth-*.mid` — both 3/4 versions for six synths (poly synth with Alto 1, Alto 2, Tenor 1 + mono Soprano 1, Soprano 2, Tenor 2, Bass 1, Bass 2), filled like the 4/4 6-synth sets.
 - `Shchedryk-8-voice-arrangement.mid` — Public domain tune — original ~2:30 arrangement written for this library: 8 choir tracks + bells ostinato, 4/4 at 132 BPM.
 
 ## clair-de-lune (3)
