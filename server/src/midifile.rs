@@ -461,20 +461,63 @@ mod tests {
         }
         // 6+1+1-Aufteilung: Poly-Synth höchstens sechsstimmig, die beiden Chor-Bässe einstimmig
         // und ohne stummen Takt (Intro/Breakdown gefüllt), alle gleich lang.
-        for (name, limit) in [("6-voice-poly", 6), ("choir-bass-1-mono", 1), ("choir-bass-2-mono", 1)] {
+        for (name, limit) in [
+            ("6-voice-poly", 6),
+            ("choir-bass-1-mono", 1),
+            ("choir-bass-2-mono", 1),
+            // 6-Synth-Set: Poly höchstens dreistimmig, fünf Mono-Synths
+            ("6synth-poly-3-voices", 3),
+            ("6synth-soprano-1-mono", 1),
+            ("6synth-soprano-2-mono", 1),
+            ("6synth-tenor-2-mono", 1),
+        ] {
             let p = bundled(&format!("Shchedryk-chord-version-{name}.mid"));
             assert!((p.total_beats - full.total_beats).abs() < 0.1, "{name}: {}", p.total_beats);
             let n = notes(&p);
             let max_voices = n.iter().map(|a| n.iter().filter(|b| b.0 <= a.0 && a.0 < b.0 + b.1).count()).max().unwrap();
             assert!(max_voices <= limit, "{name}: {max_voices} Stimmen gleichzeitig");
             if limit == 1 {
+                // Einsatz-Staffelung im Intro erlaubt (Sopran 2/Tenor 2 ab Takt 5), sonst kein stummer Takt.
                 let bars = (full.total_beats / 4.0).ceil() as usize;
                 let silent: Vec<usize> = (0..bars)
-                    .filter(|&b| !n.iter().any(|x| x.0 < (b as f64 + 1.0) * 4.0 && x.0 + x.1 > b as f64 * 4.0))
+                    .filter(|&b| b >= 4 && !n.iter().any(|x| x.0 < (b as f64 + 1.0) * 4.0 && x.0 + x.1 > b as f64 * 4.0))
                     .map(|b| b + 1)
                     .collect();
                 assert!(silent.is_empty(), "{name}: stumme Takte {silent:?}");
             }
+        }
+    }
+
+    /// Wilde Version: 84 Takte (~2:48), 10 Spuren in einer Datei; 6-Synth-Satz gleich lang,
+    /// Poly höchstens dreistimmig, fünf Mono-Synths. Stumm erlaubt: Einsatz-Staffelung (Takte 1–4)
+    /// und die Generalpause nach der Explosion (Takt 81, nur die Glocken/Sopran 1 spielen).
+    #[test]
+    fn bundled_shchedryk_wild_version() {
+        let full = bundled("Shchedryk-wild-version.mid");
+        assert_eq!(track_names(&full).len(), 10, "{:?}", track_names(&full));
+        let seconds = full.total_beats * 60.0 / full.bpm;
+        assert!((160.0..=175.0).contains(&seconds), "Dauer {seconds}s");
+        for (name, limit) in [
+            ("poly-3-voices", 3),
+            ("soprano-1-mono", 1),
+            ("soprano-2-mono", 1),
+            ("tenor-2-mono", 1),
+            ("bass-1-mono", 1),
+            ("bass-2-mono", 1),
+        ] {
+            let p = bundled(&format!("Shchedryk-wild-6synth-{name}.mid"));
+            assert!((p.total_beats - full.total_beats).abs() < 0.1, "{name}: {}", p.total_beats);
+            let mut n: Vec<(f64, f64)> = p.tracks.iter().flat_map(|t| t.notes.iter().map(|n| (n.start, n.len))).collect();
+            n.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+            let max_voices = n.iter().map(|a| n.iter().filter(|b| b.0 <= a.0 && a.0 < b.0 + b.1).count()).max().unwrap();
+            assert!(max_voices <= limit, "{name}: {max_voices} Stimmen gleichzeitig");
+            let bars = (full.total_beats / 4.0).ceil() as usize;
+            let silent: Vec<usize> = (0..bars)
+                .filter(|&b| !n.iter().any(|x| x.0 < (b as f64 + 1.0) * 4.0 && x.0 + x.1 > b as f64 * 4.0))
+                .map(|b| b + 1)
+                .filter(|b| *b > 4 && *b != 81)
+                .collect();
+            assert!(silent.is_empty(), "{name}: stumme Takte {silent:?}");
         }
     }
 }
