@@ -8472,5 +8472,113 @@
   "author": "",
   "composer": "Mykola Leontovych (1877–1921)",
   "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-2poly-poly-1-upper.mid",
+  "title": "Shchedryk — chord version, 2-poly set: poly synth 1 (Soprano 1, Soprano 2, Alto 1)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-2poly-poly-2-middle.mid",
+  "title": "Shchedryk — chord version, 2-poly set: poly synth 2 (Alto 2, Tenor 1, Tenor 2)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-2poly-bass-1-mono.mid",
+  "title": "Shchedryk — chord version, 2-poly set: mono synth (choir Bass 1)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-2poly-bass-2-mono.mid",
+  "title": "Shchedryk — chord version, 2-poly set: mono synth (choir Bass 2)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-2poly-bells-mono.mid",
+  "title": "Shchedryk — chord version, 2-poly set: mono synth (Bells)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-2poly-bass-line-mono.mid",
+  "title": "Shchedryk — chord version, 2-poly set: mono synth (moving bass line)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-wild-version-2poly-poly-1-upper.mid",
+  "title": "Shchedryk — wild version, 2-poly set: poly synth 1 (Soprano 1, Soprano 2, Alto 1)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-wild-version-2poly-poly-2-middle.mid",
+  "title": "Shchedryk — wild version, 2-poly set: poly synth 2 (Alto 2, Tenor 1, Tenor 2)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-wild-version-2poly-bass-1-mono.mid",
+  "title": "Shchedryk — wild version, 2-poly set: mono synth (choir Bass 1)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-wild-version-2poly-bass-2-mono.mid",
+  "title": "Shchedryk — wild version, 2-poly set: mono synth (choir Bass 2)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-wild-version-2poly-bells-mono.mid",
+  "title": "Shchedryk — wild version, 2-poly set: mono synth (Bells)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-wild-version-2poly-bass-line-mono.mid",
+  "title": "Shchedryk — wild version, 2-poly set: mono synth (moving bass line)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
  }
 ]

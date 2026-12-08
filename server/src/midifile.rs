@@ -561,4 +561,28 @@ mod tests {
             }
         }
     }
+
+    /// 2-Poly-Sätze (4/4) für Akkord- und wilde Version: sechs Dateien, gleich lang wie die
+    /// Vollfassung, beide Poly-Synths höchstens dreistimmig, die vier Mono-Synths einstimmig.
+    #[test]
+    fn bundled_shchedryk_two_poly_sets() {
+        for version in ["chord-version", "wild-version"] {
+            let full = bundled(&format!("Shchedryk-{version}.mid"));
+            for (name, limit) in [
+                ("poly-1-upper", 3),
+                ("poly-2-middle", 3),
+                ("bass-1-mono", 1),
+                ("bass-2-mono", 1),
+                ("bells-mono", 1),
+                ("bass-line-mono", 1),
+            ] {
+                let p = bundled(&format!("Shchedryk-{version}-2poly-{name}.mid"));
+                assert!((p.total_beats - full.total_beats).abs() < 0.1, "{version}/{name}: {}", p.total_beats);
+                let mut n: Vec<(f64, f64)> = p.tracks.iter().flat_map(|t| t.notes.iter().map(|n| (n.start, n.len))).collect();
+                n.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+                let max_voices = n.iter().map(|a| n.iter().filter(|b| b.0 <= a.0 && a.0 < b.0 + b.1).count()).max().unwrap();
+                assert!(max_voices <= limit, "{version}/{name}: {max_voices} Stimmen");
+            }
+        }
+    }
 }
