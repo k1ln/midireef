@@ -43,7 +43,10 @@ interface MidiFileInfo {
   tracks: MidiTrackInfo[];
 }
 
-const LENGTHS = [1, 2, 4, 8, 16, 32, 64];
+// Der Server erlaubt bis zu 1024 Takte (`MAX_LENGTH_BARS`); "All" setzt die Länge auf
+// den Rest der Datei ab dem Starttakt (ganze Stücke, ohne stillen Überhang).
+const LENGTHS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
+const MAX_BARS = 1024;
 const ROLL_H = 150;
 const MAP_H = 30;
 const MIN_PPB = 2;
@@ -326,6 +329,13 @@ export function MidiImport({ onClose, onOpenBlock }: MidiImportProps) {
                   {n}
                 </Button>
               ))}
+              <Button
+                variant={lenBars === Math.min(MAX_BARS, totalBars - startBar) ? "active" : "default"}
+                style={{ width: 56, height: 40, fontSize: 15 }}
+                onClick={() => setLenBars(Math.max(1, Math.min(MAX_BARS, totalBars - startBar)))}
+              >
+                All
+              </Button>
               <span style={{ fontSize: 14, color: "var(--pal-text-dim)" }}>bars</span>
             </div>
 

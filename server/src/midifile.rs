@@ -585,4 +585,23 @@ mod tests {
             }
         }
     }
+
+    /// Lange Auswahlen (128+ Takte): die ganze Stückdauer als ein Baustein, ohne Kürzung.
+    /// Die 3/4-Fassungen sind 152/168 Takte lang; mit allen Spuren darf nichts abgeschnitten werden.
+    #[test]
+    fn long_selections_of_128_bars_and_more_import_whole() {
+        for (name, bars) in [("Shchedryk-chord-version-3-4.mid", 152), ("Shchedryk-wild-version-3-4.mid", 168)] {
+            let p = bundled(name);
+            let all: Vec<usize> = p.tracks.iter().map(|t| t.index).collect();
+            let sel = select_notes(&p, &all, 0.0, f64::from(bars) * p.beats_per_bar).unwrap();
+            assert_eq!(sel.length_bars, bars, "{name}");
+            assert!(!sel.truncated, "{name}: {} Noten, abgeschnitten", sel.notes.len());
+            assert!(sel.notes.len() > 2000, "{name}: {}", sel.notes.len());
+        }
+        // Obergrenze des Servers: 1024 Takte.
+        let p = bundled("Shchedryk-wild-version-3-4.mid");
+        let all: Vec<usize> = p.tracks.iter().map(|t| t.index).collect();
+        let sel = select_notes(&p, &all, 0.0, 5000.0 * p.beats_per_bar).unwrap();
+        assert_eq!(sel.length_bars, 1024);
+    }
 }

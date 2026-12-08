@@ -3,7 +3,7 @@
 //! Komponente ruft `useTouchKeyboard().open(current, maxLen, onDone)` auf,
 //! ohne das Keyboard selbst durchreichen zu müssen.
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./widgets/Button";
 
 const ROWS = ["1234567890", "qwertzuiop", "asdfghjkl", "yxcvbnm"];
@@ -53,6 +53,55 @@ export function TouchKeyboardProvider({ children }: { children: ReactNode }) {
     session?.done(result);
     setSession(null);
   };
+
+  // Hardware-Tastatur (z.B. USB am Pi): solange die Bildschirmtastatur offen ist,
+  // tippt sie mit. Beim Öffnen den Fokus von Buttons nehmen, damit Leertaste/Enter
+  // nicht nebenbei einen Knopf auslösen. Strg/Cmd-Kombinationen und Funktionstasten
+  // (Alt+F4, F5 …) bleiben unberührt — nur einzelne Zeichen, ⌫, Enter und Esc werden
+  // abgefangen. Normale Eingabefelder behalten ihre Tastatur.
+  const live = useRef({ session, close, caps });
+  live.current = { session, close, caps };
+  const [hwSeen, setHwSeen] = useState(false);
+  const isOpen = session !== null;
+  useEffect(() => {
+    if (!isOpen) return;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    const mac = /Mac/i.test(navigator.platform);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const altGr = e.getModifierState("AltGraph");
+      // AltGr (Linux/Windows) bzw. Option (Mac) erzeugt Zeichen wie @ — sonst sind Strg/Alt/Cmd Shortcuts.
+      if (!altGr && (e.ctrlKey || e.metaKey || (e.altKey && !mac))) return;
+      const { session: s, close: closeNow } = live.current;
+      if (!s) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        setHwSeen(true);
+        closeNow(s.value.trim());
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        setHwSeen(true);
+        closeNow(null);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        setHwSeen(true);
+        setSession((cur) => (cur ? { ...cur, value: cur.value.slice(0, -1), primed: false } : cur));
+      } else if (e.key.length === 1) {
+        e.preventDefault();
+        setHwSeen(true);
+        const ch = e.key; // schon mit Shift/Layout der echten Tastatur — nicht mit ⇧ der Bildschirmtastatur mischen
+        setSession((cur) => {
+          if (!cur) return cur;
+          if (cur.primed) return { ...cur, value: ch.slice(0, cur.maxLen), primed: false };
+          return cur.value.length < cur.maxLen ? { ...cur, value: cur.value + ch } : cur;
+        });
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [isOpen]);
 
   const type = (ch: string) => {
     const out = caps ? ch.toUpperCase() : ch;
@@ -161,6 +210,11 @@ export function TouchKeyboardProvider({ children }: { children: ReactNode }) {
             >
               {session.value || " "}
             </span>
+            {hwSeen && (
+              <div style={{ fontSize: 12, color: "var(--pal-text-dim)", marginTop: 4 }}>
+                Keyboard: type · Enter = OK · Esc = Cancel · Backspace
+              </div>
+            )}
           </div>
           <div
             style={{
