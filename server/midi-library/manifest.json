@@ -8139,5 +8139,113 @@
   "license": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File%3A%22Georgie_Porgie%22_%281924%29%2C_by_William_%22Billy%22_Mayerl_and_Gerald_%22Gee%22_Paul.mid",
   "author": ""
+ },
+ {
+  "file": "christmas/Shchedryk-Leontovych-original.mid",
+  "title": "Shchedryk — Leontovych, original mixed-choir version",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-8-voice-arrangement.mid",
+  "title": "Shchedryk — 8-voice choir arrangement (original, for this library)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-Leontovych-synth-1-poly.mid",
+  "title": "Shchedryk — Leontovych, synth 1 (polyphonic: Soprano + Alto + solo)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-Leontovych-synth-2-bass-mono.mid",
+  "title": "Shchedryk — Leontovych, synth 2 (mono bass line, with low fill)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-Leontovych-synth-3-tenor-mono.mid",
+  "title": "Shchedryk — Leontovych, synth 3 (mono tenor line, with low motif fill)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version.mid",
+  "title": "Shchedryk — chord version (8-voice choir + bells + bass, original arrangement)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-synth-1-poly.mid",
+  "title": "Shchedryk — chord version, synth 1 (polyphonic choir chords + motif)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-synth-2-bass-mono.mid",
+  "title": "Shchedryk — chord version, synth 2 (mono bass)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-synth-3-bells-mono.mid",
+  "title": "Shchedryk — chord version, synth 3 (mono bells ostinato)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-6-voice-poly.mid",
+  "title": "Shchedryk — chord version, poly synth (6 upper choir voices)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-choir-bass-1-mono.mid",
+  "title": "Shchedryk — chord version, mono bass synth (choir Bass 1)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
+ },
+ {
+  "file": "christmas/Shchedryk-chord-version-choir-bass-2-mono.mid",
+  "title": "Shchedryk — chord version, mono bass synth (choir Bass 2, deepest)",
+  "license": "Public domain tune; arrangement written for this library",
+  "source": "https://en.wikipedia.org/wiki/Carol_of_the_Bells",
+  "author": "",
+  "composer": "Mykola Leontovych (1877–1921)",
+  "style": "Ukrainian carol"
  }
 ]

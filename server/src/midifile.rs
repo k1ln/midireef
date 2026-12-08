@@ -361,4 +361,120 @@ mod tests {
         assert_eq!(sel.notes[0]["step"], 0);
         assert!((sel.notes[0]["microTiming"].as_f64().unwrap() - 0.8).abs() < 1e-6);
     }
+
+    fn bundled(name: &str) -> ParsedMidi {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("midi-library/christmas").join(name);
+        parse_bytes(&std::fs::read(path).unwrap()).unwrap()
+    }
+
+    fn track_names(p: &ParsedMidi) -> Vec<&str> {
+        p.tracks.iter().filter(|t| !t.notes.is_empty()).map(|t| t.name.as_str()).collect()
+    }
+
+    /// Die 8-stimmige Bearbeitung (Chor + Glocken, ~2:30) muss durch den eigenen Parser laufen.
+    #[test]
+    fn bundled_shchedryk_8_voice_parses() {
+        let p = bundled("Shchedryk-8-voice-arrangement.mid");
+        let names = track_names(&p);
+        assert_eq!(names.len(), 9, "{names:?}");
+        for n in ["Soprano 1", "Soprano 2", "Alto 1", "Alto 2", "Tenor 1", "Tenor 2", "Bass 1", "Bass 2", "Bells"] {
+            assert!(names.contains(&n), "{n} fehlt: {names:?}");
+        }
+        let seconds = p.total_beats * 60.0 / p.bpm;
+        assert!((140.0..=170.0).contains(&seconds), "Dauer {seconds}s");
+    }
+
+    /// Leontovychs Original (aus der gemeinfreien Partitur): vier Stimmen + Solo,
+    /// 3/4, 68 Takte inkl. ausgespielter Wiederholung; Sopran beginnt (Takt 2)
+    /// mit dem Motiv B♭ A B♭ G.
+    #[test]
+    fn bundled_shchedryk_original_parses() {
+        let p = bundled("Shchedryk-Leontovych-original.mid");
+        let names = track_names(&p);
+        for n in ["Soprano", "Alto", "Tenor", "Bass", "Solo"] {
+            assert!(names.contains(&n), "{n} fehlt: {names:?}");
+        }
+        assert_eq!(p.time_sig, (3, 4));
+        assert!((p.total_beats - 205.0).abs() < 2.0, "Beats {}", p.total_beats);
+        let sop = p.tracks.iter().find(|t| t.name == "Soprano").unwrap();
+        let first: Vec<u8> = sop.notes.iter().take(4).map(|n| n.note).collect();
+        assert_eq!(first, [70, 69, 70, 67]);
+        assert!((sop.notes[0].start - 3.0).abs() < 1e-6, "Sopran setzt in Takt 2 ein");
+        let solo = p.tracks.iter().find(|t| t.name == "Solo").unwrap();
+        assert_eq!(solo.notes.len(), 12); // Takt 1 (4) + Schlusstakt (2 Stimmen × 4)
+    }
+
+    /// Die drei Synth-Dateien: je eine Spur, die Bass-Synths streng einstimmig,
+    /// der Poly-Synth höchstens zweistimmig; zusammen dieselben Noten wie das Original.
+    #[test]
+    fn bundled_shchedryk_three_synth_split() {
+        let full = bundled("Shchedryk-Leontovych-original.mid");
+        let poly = bundled("Shchedryk-Leontovych-synth-1-poly.mid");
+        let bass = bundled("Shchedryk-Leontovych-synth-2-bass-mono.mid");
+        let tenor = bundled("Shchedryk-Leontovych-synth-3-tenor-mono.mid");
+        for p in [&poly, &bass, &tenor] {
+            assert_eq!(p.time_sig, (3, 4));
+            // Alle drei Dateien gleich lang (Bass/Tenor füllen den Schlusstakt, den sie in der Partitur pausieren).
+            assert!((p.total_beats - full.total_beats).abs() < 0.1, "Länge {}", p.total_beats);
+        }
+        let notes = |p: &ParsedMidi| p.tracks.iter().find(|t| !t.notes.is_empty()).unwrap().notes.iter().map(|n| (n.start, n.len, n.note)).collect::<Vec<_>>();
+        for (name, p) in [("bass", &bass), ("tenor", &tenor)] {
+            let mut n = notes(p);
+            n.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+            assert!(n.windows(2).all(|w| w[0].0 + w[0].1 <= w[1].0 + 1e-6), "{name} nicht einstimmig");
+        }
+        let poly_notes = notes(&poly);
+        let max_poly = poly_notes.iter().map(|a| poly_notes.iter().filter(|b| b.0 <= a.0 && a.0 < b.0 + b.1).count()).max().unwrap();
+        assert!(max_poly <= 2, "Poly-Synth {max_poly}-stimmig");
+        let tenor_full = full.tracks.iter().find(|t| t.name == "Tenor").unwrap().notes.len();
+        let bass_full = full.tracks.iter().find(|t| t.name == "Bass").unwrap().notes.len();
+        // Bass/Tenor haben Füllnoten für die Pausen der Partitur (Takte 1–12 bzw. 1–8 + Schluss),
+        // beginnen also sofort bei Beat 0 und haben mehr Noten als ihre Stimme im Original.
+        assert!(notes(&tenor).len() > tenor_full);
+        assert!(notes(&bass).len() > bass_full);
+        for n in [&bass, &tenor] {
+            let first = notes(n).iter().map(|x| x.0).fold(f64::MAX, f64::min);
+            assert!(first < 0.01, "Lücke am Anfang: {first}");
+        }
+    }
+
+    /// Akkord-Version: 10 Spuren (8 Chor + Glocken + Bass), ~2:32; die drei Synth-Dateien sind
+    /// gleich lang, Bass und Glocken streng einstimmig, der Poly-Synth höchstens achtstimmig.
+    #[test]
+    fn bundled_shchedryk_chord_version() {
+        let full = bundled("Shchedryk-chord-version.mid");
+        assert_eq!(track_names(&full).len(), 10, "{:?}", track_names(&full));
+        let seconds = full.total_beats * 60.0 / full.bpm;
+        assert!((145.0..=160.0).contains(&seconds), "Dauer {seconds}s");
+        let notes = |p: &ParsedMidi| {
+            let mut n: Vec<(f64, f64)> = p.tracks.iter().flat_map(|t| t.notes.iter().map(|n| (n.start, n.len))).collect();
+            n.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+            n
+        };
+        for name in ["synth-1-poly", "synth-2-bass-mono", "synth-3-bells-mono"] {
+            let p = bundled(&format!("Shchedryk-chord-version-{name}.mid"));
+            assert!((p.total_beats - full.total_beats).abs() < 0.1, "{name}: {}", p.total_beats);
+            let n = notes(&p);
+            let max_voices = n.iter().map(|a| n.iter().filter(|b| b.0 <= a.0 && a.0 < b.0 + b.1).count()).max().unwrap();
+            let limit = if name.ends_with("mono") { 1 } else { 8 };
+            assert!(max_voices <= limit, "{name}: {max_voices} Stimmen gleichzeitig");
+        }
+        // 6+1+1-Aufteilung: Poly-Synth höchstens sechsstimmig, die beiden Chor-Bässe einstimmig
+        // und ohne stummen Takt (Intro/Breakdown gefüllt), alle gleich lang.
+        for (name, limit) in [("6-voice-poly", 6), ("choir-bass-1-mono", 1), ("choir-bass-2-mono", 1)] {
+            let p = bundled(&format!("Shchedryk-chord-version-{name}.mid"));
+            assert!((p.total_beats - full.total_beats).abs() < 0.1, "{name}: {}", p.total_beats);
+            let n = notes(&p);
+            let max_voices = n.iter().map(|a| n.iter().filter(|b| b.0 <= a.0 && a.0 < b.0 + b.1).count()).max().unwrap();
+            assert!(max_voices <= limit, "{name}: {max_voices} Stimmen gleichzeitig");
+            if limit == 1 {
+                let bars = (full.total_beats / 4.0).ceil() as usize;
+                let silent: Vec<usize> = (0..bars)
+                    .filter(|&b| !n.iter().any(|x| x.0 < (b as f64 + 1.0) * 4.0 && x.0 + x.1 > b as f64 * 4.0))
+                    .map(|b| b + 1)
+                    .collect();
+                assert!(silent.is_empty(), "{name}: stumme Takte {silent:?}");
+            }
+        }
+    }
 }

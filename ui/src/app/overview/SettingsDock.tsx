@@ -407,6 +407,11 @@ export function LaneSettingsDock({ lane, onOpenCcTarget, onOpenChain, onOpenKeyt
               send({ t: "lane.setHumanize", laneId: lane.id, timing: lane.humanizeTiming, velocity: v || undefined })
             }
           />
+          <GrooveRow
+            label="Pink-noise start"
+            value={lane.pinkTiming ?? 0}
+            onChange={(v) => send({ t: "lane.setPinkTiming", laneId: lane.id, amount: v || undefined })}
+          />
         </div>
       </Field>
 

@@ -2,7 +2,7 @@
 
 Royalty-free MIDI files for auditioning and cutting into melody blocks (Block Library → Melody → *Import from MIDI file…*, with search).
 
-1001 files. Everything is **public domain or CC0**, with one exception:
+1012 files. Everything is **public domain or CC0**, with one exception:
 
 - `clair-de-lune/Clair-de-Lune-piano-midi-de-performance.mid` is **CC BY-SA 3.0 de** — credit Bernd Krueger, piano-midi.de; derivatives must be shared under the same licence. Added on request.
 
@@ -82,6 +82,17 @@ Basslines and ground basses
 - `Vivaldi-lament-bass-from-RV-631-Aria-No-2.mid` — Public domain — [source](https://commons.wikimedia.org/wiki/File%3AVivaldi_lament_bass_from_RV_631%2C_Aria_No._2.mid)
 - `Walking-Bass1.mid` — Public domain — [source](https://commons.wikimedia.org/wiki/File%3AWalking-Bass1.mid)
 - `Walkingbass.mid` — Public domain — [source](https://commons.wikimedia.org/wiki/File%3AWalkingbass.mid)
+
+## christmas (12)
+
+Christmas carols
+
+- `Shchedryk-Leontovych-original.mid` — Public domain — Leontovych's original mixed-choir *Shchedryk* (the piece "Carol of the Bells" is based on), transcribed from the public-domain score ([score on Commons](https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf)). 3/4 in G minor, four parts (Soprano, Alto, Tenor, Bass) plus a Solo track for the opening and closing bar, with the repeat played out (68 bars, ~2:00 at 100 BPM, slowing at the end). Dynamics follow the score.
+- `Shchedryk-Leontovych-synth-1-poly.mid`, `…-synth-2-bass-mono.mid`, `…-synth-3-tenor-mono.mid` — the same transcription split for three synths, all the same length (play them together): one polyphonic synth (Soprano + Alto + the solo bars, at most 2 voices) and two monophonic synths (the Bass line, and the Tenor line). Because those two lines rest for long stretches in the score, the mono files add a few notes that are **not in the score**: before the bass enters (bars 1–12) it plays a quiet G pedal and then the alto's descending line two octaves down; before the tenor enters (bars 1–8) it doubles the motif an octave below the soprano; both hold a low G in the final bar. The unfilled lines are the Bass and Tenor tracks of `Shchedryk-Leontovych-original.mid`.
+- `Shchedryk-chord-version.mid` — original arrangement built on the sustained-chord section of the 8-voice version: six choir voices hold smoothly voice-led chords (Gm(add9), Cm7, E♭maj7, F(add9), B♭(add9), D7sus4, D7) while Soprano 1/2 sing the motif in thirds; bells ostinato and a bass line. Sections: intro, chords, build (chord stabs, off-beat bass), peak, breakdown, final, G-major ending. 4/4, 120 BPM, 76 bars (~2:32). Tracks: 8 choir voices, Bells, Bass.
+- `Shchedryk-chord-version-synth-1-poly.mid`, `…-synth-2-bass-mono.mid`, `…-synth-3-bells-mono.mid` — the same piece split for three synths (all the same length): one polyphonic synth with the whole choir (up to 8 voices at once), a mono bass synth, and a mono synth for the bells ostinato.
+- `Shchedryk-chord-version-6-voice-poly.mid`, `…-choir-bass-1-mono.mid`, `…-choir-bass-2-mono.mid` — the chord version's 8 choir voices split for one polyphonic synth (Soprano 1/2, Alto 1/2, Tenor 1/2 — up to 6 voices at once) and two mono bass synths (choir Bass 1, D3–A3; choir Bass 2, C2–C3). All three the same length. The choir basses rest in the intro and the breakdown; in these two files only (not in the full file) they fill those bars quietly — a G/D pedal in the intro, their held chord tones in the breakdown.
+- `Shchedryk-8-voice-arrangement.mid` — Public domain tune — original ~2:30 arrangement written for this library: 8 choir tracks + bells ostinato, 4/4 at 132 BPM.
 
 ## clair-de-lune (3)
 

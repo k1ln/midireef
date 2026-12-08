@@ -503,6 +503,13 @@ fn dispatch(state: &AppState, cmd: serde_json::Value) {
                 });
             }
         }
+        // Pink-Noise-Startzeit (0..1; fehlend/0 = aus). S. `PinkNoise`.
+        "lane.setPinkTiming" => {
+            if let Some(lane_id) = str_field(&cmd, "laneId") {
+                let amount = cmd.get("amount").and_then(|v| v.as_f64()).filter(|a| *a > 0.0).map(|a| a.min(1.0));
+                with_lane(state, &lane_id, |l| l.pink_timing = amount);
+            }
+        }
         // Note-Echo/Delay setzen/lösen (fehlendes/`null` `echo` löst es) —
         // abklingende Wiederholungen jeder gespielten Note dieser Lane.
         "lane.setEcho" => {
@@ -2090,6 +2097,19 @@ fn dispatch(state: &AppState, cmd: serde_json::Value) {
                     if let Some(layer) = find_cc_layer_mut(b, &layer_id) {
                         if let (Some(obj), Some(patch_obj)) = (layer.as_object_mut(), patch.as_object()) {
                             for (k, v) in patch_obj {
+                                // Gezeichnete LFO-Kontur: Länge deckeln, Werte auf 0..1.
+                                if k == "shape" {
+                                    if let Some(arr) = v.as_array() {
+                                        let clean: Vec<serde_json::Value> = arr
+                                            .iter()
+                                            .take(256)
+                                            .filter_map(|n| n.as_f64())
+                                            .map(|n| serde_json::json!(n.clamp(0.0, 1.0)))
+                                            .collect();
+                                        obj.insert(k.clone(), serde_json::Value::Array(clean));
+                                    }
+                                    continue;
+                                }
                                 obj.insert(k.clone(), v.clone());
                             }
                         }
@@ -3998,6 +4018,7 @@ fn default_cc_layer(kind: &str, steps: usize) -> Option<serde_json::Value> {
             layer["waveform"] = serde_json::json!("sine");
             layer["rateMode"] = serde_json::json!("bars");
             layer["rateBars"] = serde_json::json!(1.0);
+            layer["rateMult"] = serde_json::json!(1.0);
             layer["rateHz"] = serde_json::json!(1.0);
             layer["phase"] = serde_json::json!(0.0);
         }

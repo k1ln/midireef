@@ -18,11 +18,10 @@ import { StepBars, type StepFlow } from "./StepGrid";
 import { useSetField } from "../useNumberEditor";
 import { useWheelPicker } from "../widgets/WheelPicker";
 import { Knob } from "../widgets/Knob";
+import { LfoDetail } from "./LfoPanel";
 
 const CC_LAYER_KINDS = ["lfo", "envelope", "ramp", "random", "stepped"];
 const COMBINE_MODES = ["add", "multiply", "max", "min", "replace"];
-const WAVEFORMS = ["sine", "triangle", "sawUp", "sawDown", "square", "randomSmooth"];
-const RATE_PRESETS = [0.25, 0.5, 1, 2, 4, 8];
 
 // Value-bar boxes (stepped/envelope layers) — big enough for a finger, and
 // the value is set directly from where you tap/drag inside the box (no
@@ -475,110 +474,8 @@ function CcLayerDetail({ block, layer, totalSteps, flow }: { block: Block; layer
         </ParamRow>
       );
     }
-    case "lfo": {
-      const waveform = layer.waveform ?? "sine";
-      const rateMode = layer.rateMode ?? "bars";
-      const rateBars = layer.rateBars ?? 1;
-      // Hz range covers "normal" (sub-1Hz, musical) through the full 0-127 MIDI
-      // range for audio-rate-style modulation. Above ~25Hz the engine's
-      // send-rate limiter (~50 msg/s, see engine.rs MIN_CC_SEND_INTERVAL) means
-      // consecutive cycles start aliasing — still useful for a fast chop/buzz
-      // effect, just not a clean sine at that point.
-      const rateHz = layer.rateHz ?? 1;
-      const phasePct = Math.round((layer.phase ?? 0) * 100);
-      const keyTrack = layer.rateKeyTrack ?? 0;
-      return (
-        <ParamRow
-          hint={
-            rateMode === "hz"
-              ? "Free-running: the rate stays put when the tempo changes."
-              : "Tempo-synced: one full cycle per this many bars, so it follows the BPM."
-          }
-        >
-          <Param
-            label="Wave"
-            sub="Sweep shape. triangle = smooth up-then-down wobble · sine = rounded · sawUp = ramp up, snap back · sawDown = ramp down, snap back (repeated drop) · square = hard low/high chop · randomSmooth = glide to a new random level each cycle."
-          >
-            <Button
-              style={{ width: 150, height: 36, fontSize: 14 }}
-              onClick={() => patch({ waveform: WAVEFORMS[(WAVEFORMS.indexOf(waveform) + 1) % WAVEFORMS.length] })}
-            >
-              {waveform}
-            </Button>
-          </Param>
-          <Param
-            label="Rate mode"
-            sub="Bars = locked to the transport, follows the BPM. Hz = fixed speed in cycles per second, ignores tempo."
-          >
-            <Button
-              variant={rateMode === "hz" ? "active" : "default"}
-              style={{ width: 110, height: 36, fontSize: 13 }}
-              onClick={() => patch({ rateMode: rateMode === "hz" ? "bars" : "hz" })}
-            >
-              {rateMode === "hz" ? "Hz (free)" : "Bars (sync)"}
-            </Button>
-          </Param>
-          <Param
-            label="Rate"
-            sub={
-              rateMode === "hz"
-                ? "Cycles per second (0.05–127). ~2–8 Hz reads as a wobble, past ~25 it starts aliasing into a chop/buzz."
-                : "Bars per full cycle — smaller = faster. ¼ or ½ = eighth/quarter-note wobble; 2–8 = slow filter sweep."
-            }
-          >
-            {rateMode === "hz" ? (
-              <Knob
-                label="Rate"
-                value={Math.round(rateHz * 100)}
-                min={5}
-                max={12700}
-                step={5}
-                unit=" Hz"
-                format={(v) => (v / 100).toFixed(2)}
-                onChange={(n) => patch({ rateHz: n / 100 })}
-              />
-            ) : (
-              <Button
-                style={{ width: 150, height: 36, fontSize: 13 }}
-                onClick={() => {
-                  const i = RATE_PRESETS.indexOf(rateBars);
-                  patch({ rateBars: RATE_PRESETS[(i < 0 ? 0 : i + 1) % RATE_PRESETS.length] });
-                }}
-              >
-                {rateBars} bar(s)/cycle
-              </Button>
-            )}
-          </Param>
-          <Param
-            label="Phase"
-            sub="Where in the cycle it starts. 25% begins at the peak, 50% flips the shape — use it to line the dive up with the downbeat."
-          >
-            <Knob label="Phase" value={phasePct} min={0} max={100} unit="%" onChange={(n) => patch({ phase: n / 100 })} />
-          </Param>
-          <Param
-            label="Key-track"
-            sub="Wobble speed follows the triggering note: higher note = faster. 1.00 = one octave up doubles the rate. 0 = fixed rate."
-          >
-            <Button
-              variant={keyTrack !== 0 ? "active" : "default"}
-              style={{ width: 150, height: 36, fontSize: 13 }}
-              onClick={() =>
-                wheel({
-                  title: "Key-track",
-                  min: 0,
-                  max: 400,
-                  value: Math.round(keyTrack * 100),
-                  format: (v) => (v === 0 ? "off" : `${(v / 100).toFixed(2)}×/oct`),
-                  onPick: (n) => patch({ rateKeyTrack: n / 100 }),
-                })
-              }
-            >
-              {keyTrack === 0 ? "off" : `${keyTrack.toFixed(2)}×/oct`}
-            </Button>
-          </Param>
-        </ParamRow>
-      );
-    }
+    case "lfo":
+      return <LfoDetail layer={layer} patch={patch} />;
     case "random": {
       const everySteps = layer.everySteps ?? 1;
       const smooth = layer.smooth ?? false;

@@ -179,7 +179,7 @@ MiniLab ─┬─► D mini   (KeyLink, LIVE)
 
 - **Per-Step (`StepMod`):** Probability, **Trig-Conditions** (`1:4`, first/notFirst), **Ratchets/Rolls**, **Micro-Timing** — auf Melodie-/Beat-/Chord-Events.
 - **Euclidean-Generator** (`EuclidConfig`) pro Beat-Line; **Choke-Groups** (HiHat-Logik).
-- **Swing & Humanize pro Lane** (Timing/Velocity), zusätzlich zum Projekt-Swing.
+- **Swing & Humanize pro Lane** (Timing/Velocity), zusätzlich zum Projekt-Swing. Dazu **Pink-Noise-Startzeit** (`Lane.pinkTiming`): jeder Step beginnt leicht vor/nach/auf dem Raster, die Abweichung folgt 1/f-Rauschen (Voss-McCartney, `PinkNoise` in `engine.rs`) statt weißem Zufall.
 - **MIDI-Input-Recording** (`RecordSettings`): Performance in Bausteine aufnehmen, mit Quantize/Overdub/Count-in.
 - **Clock-Source** (`ClockSource`): intern **senden**, zu externer MIDI-Clock **syncen**, oder **Ableton Link** (Netzwerk).
 - **Volle MIDI-Palette** (`MidiMessageKind`): Note, CC, PC, Pitch-Bend, Channel-/Poly-Aftertouch, **NRPN/RPN**, **SysEx**.
@@ -246,7 +246,7 @@ Navigation: Overview → Device → Lane → Baustein (immer tiefer, immer touch
 `transport.play/stop/setBpm/tapTempo/panic/setClockSource/setMetronome`,
 `record.arm/start/stop/setSettings`,
 `edit.undo/redo`, `block.copy/paste`, `lane.copy/paste`,
-`lane.*` (create/duplicate/delete/rename/reorder/setRole/setColor/setChannel/setEnabled/setVisible/setMuted/setSolo/setCollapsed/setHeight/setPlayMode/setTriggerQuantize/setSwing/setHumanize),
+`lane.*` (create/duplicate/delete/rename/reorder/setRole/setColor/setChannel/setEnabled/setVisible/setMuted/setSolo/setCollapsed/setHeight/setPlayMode/setTriggerQuantize/setSwing/setHumanize/setPinkTiming),
 `laneControl.*` (add/update/remove/reorder/press/release/setValue), `laneSlot.*`,
 `block.*` (trigger/rename/setTranspose/setSpeed/setLoop/setStepMod), `beat.setLineMuted/setEuclid`,
 `routing.*` (addSource/updateSource/removeSource/addRoute/updateRoute/removeRoute/setRouteEnabled — Backend-only, keine UI),

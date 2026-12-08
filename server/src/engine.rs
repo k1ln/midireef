@@ -126,9 +126,16 @@ enum CcLayerCompiled {
         offset: f64,
         waveform: String,
         rate_mode: String,
-        rate_bars: f64,
+        /// Zyklen pro Takt im Takt-Sync-Modus (×2 = doppelt so schnell wie der
+        /// Takt, ×0.5 = ein Zyklus über zwei Takte). Kommt aus `rateMult`,
+        /// ältere Layer ohne dieses Feld bekommen `1 / rateBars`.
+        rate_mult: f64,
         rate_hz: f64,
         phase: f64,
+        /// Selbst gezeichnete Kontur (Wellenform `custom`): gleichmäßig verteilte
+        /// Stützwerte 0..1 über EINEN Zyklus, linear interpoliert, zyklisch
+        /// geschlossen (der letzte Wert läuft wieder in den ersten).
+        shape: Vec<f64>,
         /// Key-Tracking der Rate: 0 = aus. 1 = die Rate verdoppelt sich pro
         /// Oktave über Note 60 (halbiert pro Oktave darunter). Negativ = kehrt
         /// die Richtung um. Braucht eine auslösende Note (`Playback::trigger_note`).
@@ -207,7 +214,7 @@ impl CcLayerCompiled {
     /// Roh-Wert 0..1 an der aktuellen Position, VOR depth/offset/combine.
     fn eval(&self, ctx: &CcEvalCtx) -> f64 {
         match self {
-            Self::Lfo { waveform, rate_mode, rate_bars, rate_hz, phase, rate_key_track, .. } => {
+            Self::Lfo { waveform, rate_mode, rate_mult, rate_hz, phase, shape, rate_key_track, .. } => {
                 // Key-Tracking: eine höhere auslösende Note macht den LFO
                 // schneller (eine Oktave = ×2 bei rate_key_track = 1).
                 let kt = match (*rate_key_track != 0.0).then_some(()).and(ctx.trigger_note) {
@@ -218,10 +225,14 @@ impl CcLayerCompiled {
                     ctx.elapsed_secs * (rate_hz * kt) + phase
                 } else {
                     let bars = ctx.global_pulse as f64 / ctx.ppb.max(1) as f64;
-                    // Schnellere Rate = kürzere Periode (in Takten).
-                    bars / (rate_bars / kt).max(0.0001) + phase
+                    // Zyklen = Takte × Multiplikator (×2 = zwei Zyklen pro Takt).
+                    bars * rate_mult * kt + phase
                 };
-                eval_waveform(waveform, raw_phase)
+                if waveform == "custom" {
+                    eval_shape(shape, raw_phase)
+                } else {
+                    eval_waveform(waveform, raw_phase)
+                }
             }
             Self::Envelope { points, .. } => eval_envelope(points, ctx.step_pos),
             Self::Ramp { from, to, .. } => {
@@ -319,6 +330,23 @@ fn eval_waveform(waveform: &str, raw_phase: f64) -> f64 {
         }
         _ => 0.5,
     }
+}
+
+/// Gezeichnete LFO-Kontur an `raw_phase` (1.0 = ein voller Zyklus). Linear
+/// zwischen den Stützwerten, zyklisch: nach dem letzten Wert geht es wieder in
+/// den ersten über, damit die Schleife keinen Sprung macht, den man nicht
+/// gezeichnet hat. Leere Kontur = Mitte (wie eine unbekannte Wellenform).
+fn eval_shape(shape: &[f64], raw_phase: f64) -> f64 {
+    let n = shape.len();
+    if n == 0 {
+        return 0.5;
+    }
+    let pos = raw_phase.rem_euclid(1.0) * n as f64;
+    let i = (pos.floor() as usize).min(n - 1);
+    let frac = pos - i as f64;
+    let a = shape[i];
+    let b = shape[(i + 1) % n];
+    a + (b - a) * frac
 }
 
 fn eval_envelope(points: &[(u32, f64)], step_pos: f64) -> f64 {
@@ -534,6 +562,8 @@ struct CLane {
     /// `Lane.humanizeTiming`/`humanizeVelocity` (0..1, `None` = aus).
     humanize_timing: Option<f64>,
     humanize_velocity: Option<f64>,
+    /// `Lane.pinkTiming` (0..1, `None` = aus), s. `PinkNoise`.
+    pink_timing: Option<f64>,
     /// `Lane.echo` — `None` = aus, s. `EchoConfig`.
     echo: Option<EchoConfig>,
     blocks: Vec<CBlock>,
@@ -788,6 +818,8 @@ pub struct Engine {
     /// die meisten Hits (kein Shift) umgehen diese Warteschlange komplett und
     /// senden sofort in `fire_step`.
     pending_on: Vec<PendingOn>,
+    /// Pink-Noise-Generator je Lane-Index (`Lane.pinkTiming`), lazy angelegt.
+    pink: Vec<PinkNoise>,
     gen_seen: u64,
     /// Ports der Devices mit aktiviertem `sendClock` — Clock/Start/Stop gehen
     /// NUR dorthin, nicht an jeden offenen Ausgang (s. `Device::send_clock`).
@@ -844,6 +876,7 @@ impl Engine {
             playback: Vec::new(),
             pending: Vec::new(),
             pending_on: Vec::new(),
+            pink: Vec::new(),
             gen_seen: u64::MAX,
             clock_ports: Vec::new(),
             elapsed_secs: 0.0,
@@ -1428,6 +1461,7 @@ impl Engine {
                     swing: lane.swing,
                     humanize_timing: lane.humanize_timing,
                     humanize_velocity: lane.humanize_velocity,
+                    pink_timing: lane.pink_timing,
                     echo: lane.echo.as_ref().map(|e| EchoConfig {
                         repeats: e.repeats.max(1),
                         rate_div: e.rate_div.max(1),
@@ -1870,6 +1904,7 @@ impl Engine {
         let pps = block.pulses_per_step.max(1) as u64;
         let humanize_timing = lane.humanize_timing.unwrap_or(0.0).clamp(0.0, 1.0);
         let humanize_velocity = lane.humanize_velocity.unwrap_or(0.0).clamp(0.0, 1.0);
+        let pink_amount = lane.pink_timing.unwrap_or(0.0).clamp(0.0, 1.0);
         let echo = lane.echo;
         // Wie oft der laufende Block seit dem letzten Slot-Wechsel schon
         // durchgelaufen ist — Basis für First/NotFirst/Ratio UND für
@@ -2019,6 +2054,21 @@ impl Engine {
         // driften durch OS-Scheduling-Jitter hörbar auseinander statt scharf
         // gleichzeitig anzukommen. Verschobene Hits (Ratchet-Folgetreffer,
         // Nudge, Humanize) gehen einzeln über `pending_on`.
+        // Pink-Noise-Startzeit: EIN Wurf pro Step (alle Noten des Steps — z.B.
+        // ein Akkord — bleiben zusammen). Der Puls-Takt kann keine Note vor
+        // ihrem Raster-Puls senden; damit „etwas früher" trotzdem geht, wird
+        // die Lane um `reach` Pulse fest nach hinten gelegt und der Wurf
+        // streut um diesen Punkt (−reach..+reach).
+        let pink_shift: i64 = if pink_amount > 0.0 && !hits.is_empty() {
+            if self.pink.len() <= lane_idx {
+                self.pink.resize_with(lane_idx + 1, || PinkNoise::new(0));
+            }
+            let reach = pink_reach(pink_amount);
+            let n = self.pink[lane_idx].next(global_pulse ^ (lane_idx as u64).wrapping_mul(0x9E37));
+            reach + (n * reach as f64).round() as i64
+        } else {
+            0
+        };
         let mut on_bytes = Vec::with_capacity(hits.len() * 3);
         for (i, h) in hits.iter().enumerate() {
             let retriggers = h.m.ratchet.max(1) as u64;
@@ -2040,7 +2090,7 @@ impl Engine {
                 // Nudge/Humanize gilt nur für den ERSTEN Retrigger — Folge-
                 // Retrigger bleiben im gleichmäßigen Ratchet-Raster, sonst
                 // würde ein Roll unregelmäßig stottern.
-                let shift = if r == 0 { (micro + human).round() as i64 } else { 0 };
+                let shift = if r == 0 { (micro + human).round() as i64 + pink_shift } else { 0 };
                 let on_at = (global_pulse as i64 + r as i64 * span as i64 + shift).max(0) as u64;
                 let off_at = on_at + span;
                 if r == 0 {
@@ -2770,6 +2820,41 @@ pub(crate) fn pulses_per_bar(ts: &str) -> u32 {
     (num * PULSES_PER_WHOLE / den.max(1)).max(1)
 }
 
+/// Maximale Pink-Noise-Abweichung in Pulsen für `amount` 0..1 (1 Puls = 1/24
+/// Viertel, ≈ 20 ms bei 125 BPM): 0.01..0.33 → ±1, ..0.66 → ±2, darüber ±3.
+fn pink_reach(amount: f64) -> i64 {
+    (amount * 3.0).ceil().clamp(1.0, 3.0) as i64
+}
+
+/// 1/f-Rauschen (Voss-McCartney, 5 Reihen + weiße Reihe): benachbarte Würfe
+/// hängen zusammen, die Abweichung „atmet" über mehrere Steps statt jede Note
+/// unabhängig zu streuen — wie ein Mensch, der leicht vor- oder nachzieht.
+/// Liefert Werte in −1..1.
+struct PinkNoise {
+    rows: [f64; 5],
+    counter: u32,
+    salt: u64,
+}
+
+impl PinkNoise {
+    fn new(salt: u64) -> Self {
+        Self { rows: [0.0; 5], counter: 0, salt }
+    }
+
+    fn next(&mut self, seed: u64) -> f64 {
+        self.counter = self.counter.wrapping_add(1);
+        // Reihe k wird alle 2^k Würfe neu gewürfelt → je tiefer, desto langsamer.
+        let row = (self.counter.trailing_zeros() as usize).min(self.rows.len() - 1);
+        let s = seed.wrapping_add(self.salt).wrapping_add((self.counter as u64) << 20);
+        self.rows[row] = pseudo_rand(s) * 2.0 - 1.0;
+        let white = pseudo_rand(s ^ 0x5151) * 2.0 - 1.0;
+        let sum: f64 = self.rows.iter().sum::<f64>() + white;
+        // Mittel über 6 Quellen ist glockenförmig (σ≈0,24) → aufspreizen, damit
+        // der Bereich genutzt wird.
+        (sum / 6.0 * 2.2).clamp(-1.0, 1.0)
+    }
+}
+
 /// Abhängigkeitsfreier Pseudozufall für Wahrscheinlichkeits-/Humanize-Würfe —
 /// muss nicht kryptographisch sein, nur hörbar streuen. Splitmix64-artiger
 /// Bit-Mix, `seed` treibt sowohl Zeit (`global_pulse`) als auch Identität
@@ -3391,9 +3476,19 @@ fn compile_cc_layer(v: &serde_json::Value) -> Option<CcLayerCompiled> {
             offset,
             waveform: v.get("waveform").and_then(|x| x.as_str()).unwrap_or("sine").to_string(),
             rate_mode: v.get("rateMode").and_then(|x| x.as_str()).unwrap_or("bars").to_string(),
-            rate_bars: v.get("rateBars").and_then(|x| x.as_f64()).unwrap_or(1.0).max(0.0001),
+            rate_mult: v
+                .get("rateMult")
+                .and_then(|x| x.as_f64())
+                .or_else(|| v.get("rateBars").and_then(|x| x.as_f64()).map(|b| 1.0 / b.max(0.0001)))
+                .unwrap_or(1.0)
+                .clamp(0.001, 512.0),
             rate_hz: v.get("rateHz").and_then(|x| x.as_f64()).unwrap_or(1.0).max(0.0001),
             phase: v.get("phase").and_then(|x| x.as_f64()).unwrap_or(0.0),
+            shape: v
+                .get("shape")
+                .and_then(|x| x.as_array())
+                .map(|a| a.iter().filter_map(|n| n.as_f64()).map(|n| n.clamp(0.0, 1.0)).collect())
+                .unwrap_or_default(),
             rate_key_track: v.get("rateKeyTrack").and_then(|x| x.as_f64()).unwrap_or(0.0),
         }),
         "envelope" => {
@@ -3566,9 +3661,10 @@ mod keytrack_tests {
             offset: 0.0,
             waveform: "sawUp".into(), // linear in der Phase, am einfachsten zu vergleichen
             rate_mode: "hz".into(),
-            rate_bars: 1.0,
+            rate_mult: 1.0,
             rate_hz: 1.0,
             phase: 0.0,
+            shape: vec![],
             rate_key_track: 1.0,
         };
         let at = |note: Option<u8>| layer.eval(&ctx(note, 0.37));
@@ -3593,14 +3689,74 @@ mod keytrack_tests {
             offset: 0.0,
             waveform: "sawUp".into(),
             rate_mode: "hz".into(),
-            rate_bars: 1.0,
+            rate_mult: 1.0,
             rate_hz: 1.0,
             phase: 0.0,
+            shape: vec![],
             rate_key_track: 0.0,
         };
         let low = layer.eval(&ctx(Some(24), 0.37));
         let high = layer.eval(&ctx(Some(96), 0.37));
         assert_eq!(low, high, "rate_key_track = 0 muss die Rate unabhängig von der Note halten");
+    }
+
+    fn ctx_at(global_pulse: u64) -> CcEvalCtx {
+        CcEvalCtx { global_pulse, ..ctx(None, 0.0) }
+    }
+
+    fn synced_saw(rate_mult: f64) -> CcLayerCompiled {
+        CcLayerCompiled::Lfo {
+            enabled: true,
+            combine: "add".into(),
+            depth: 1.0,
+            offset: 0.0,
+            waveform: "sawUp".into(),
+            rate_mode: "bars".into(),
+            rate_mult,
+            rate_hz: 1.0,
+            phase: 0.0,
+            shape: vec![],
+            rate_key_track: 0.0,
+        }
+    }
+
+    /// ×2 = zwei Zyklen pro Takt: nach einem Viertel Takt steht die Säge bei 0.5,
+    /// bei ×0.5 (ein Zyklus über zwei Takte) erst bei 0.125.
+    #[test]
+    fn rate_multiplier_scales_cycles_per_bar() {
+        let quarter_bar = 24; // ppb = 96 in ctx()
+        assert!((synced_saw(1.0).eval(&ctx_at(quarter_bar)) - 0.25).abs() < 1e-9);
+        assert!((synced_saw(2.0).eval(&ctx_at(quarter_bar)) - 0.5).abs() < 1e-9);
+        assert!((synced_saw(0.5).eval(&ctx_at(quarter_bar)) - 0.125).abs() < 1e-9);
+        assert!((synced_saw(3.0).eval(&ctx_at(32)) - 0.0).abs() < 1e-9, "3 Zyklen/Takt: nach 1/3 Takt wieder am Anfang");
+    }
+
+    /// Ältere Layer kennen nur `rateBars` — das muss weiter dieselbe Geschwindigkeit
+    /// ergeben (rateBars 4 = ×0.25), und `rateMult` hat Vorrang.
+    #[test]
+    fn compile_falls_back_from_rate_bars_to_multiplier() {
+        let rate = |v: serde_json::Value| match compile_cc_layer(&v) {
+            Some(CcLayerCompiled::Lfo { rate_mult, .. }) => rate_mult,
+            _ => panic!("kein LFO"),
+        };
+        assert!((rate(serde_json::json!({"kind":"lfo","rateBars":4.0})) - 0.25).abs() < 1e-9);
+        assert!((rate(serde_json::json!({"kind":"lfo","rateBars":4.0,"rateMult":3.0})) - 3.0).abs() < 1e-9);
+        assert!((rate(serde_json::json!({"kind":"lfo"})) - 1.0).abs() < 1e-9);
+    }
+
+    /// Gezeichnete Kontur: trifft die Stützwerte, interpoliert dazwischen und
+    /// läuft am Zyklusende wieder in den ersten Wert (keine Lücke, kein Panic).
+    #[test]
+    fn custom_shape_interpolates_and_wraps() {
+        let shape = [0.0, 1.0, 0.0, 0.5];
+        assert_eq!(eval_shape(&shape, 0.0), 0.0);
+        assert_eq!(eval_shape(&shape, 0.25), 1.0);
+        assert!((eval_shape(&shape, 0.125) - 0.5).abs() < 1e-9);
+        assert!((eval_shape(&shape, 0.875) - 0.25).abs() < 1e-9, "zwischen letztem und erstem Wert");
+        assert_eq!(eval_shape(&shape, 1.25), eval_shape(&shape, 0.25), "periodisch");
+        assert_eq!(eval_shape(&shape, -0.75), eval_shape(&shape, 0.25), "negative Phase");
+        assert_eq!(eval_shape(&[], 0.3), 0.5);
+        assert_eq!(eval_shape(&[0.7], 0.9), 0.7);
     }
 }
 
@@ -4055,5 +4211,86 @@ mod clock_rate_tests {
         let mut cp = ClockPort { port: String::new(), rate: ClockRate::from_f64(0.5), next_tick: None };
         assert_eq!(cp.due_ticks(5.0), 0); // Raster 0,2,4,6 → nächster Tick bei 6
         assert_eq!(cp.due_ticks(6.0), 1);
+    }
+}
+
+#[cfg(test)]
+mod pink_timing_tests {
+    use super::*;
+
+    /// Eine Melodie-Lane mit einer Note bei Step 0 (1 Takt = 96 Pulse), wahlweise
+    /// mit Pink-Noise-Startzeit.
+    fn project(pink: Option<f64>) -> Project {
+        let mut project = Project::new("t");
+        let mut device = Device::new("dev".to_string(), "port".to_string());
+        let mut melody = Lane::new("melody", "Melody".to_string());
+        melody.slots = serde_json::json!([{ "id": "ms1", "blockId": "mb" }]);
+        melody.pink_timing = pink;
+        device.lanes.push(melody);
+        project.devices.push(device);
+        project.blocks = serde_json::json!([{
+            "id": "mb", "type": "melody", "lengthBars": 1, "stepsPerBar": 16,
+            "notes": [{ "step": 0, "lengthSteps": 1, "note": 64, "velocity": 100 }],
+        }]);
+        project
+    }
+
+    /// Verzögerung (in Pulsen) der Note-Ons über 64 Takte: 0 = sofort gesendet,
+    /// sonst Abstand des vorgemerkten Note-Ons zum Raster-Puls.
+    fn delays(pink: Option<f64>) -> Vec<i64> {
+        let mut engine = Engine::new();
+        engine.rebuild_if_needed(&project(pink), 1);
+        let mut out = Vec::new();
+        for bar in 0..64u64 {
+            let p = bar * 96;
+            let before = engine.pending_on.len();
+            engine.on_pulse(p, 0.02);
+            // Zwischen den Takten laufen lassen, damit die Warteschlange leerläuft.
+            out.push(match engine.pending_on.get(before) {
+                Some(on) => on.at as i64 - p as i64,
+                None => 0,
+            });
+            for q in 1..8 {
+                engine.on_pulse(p + q, 0.02);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn off_by_default_keeps_notes_on_the_grid() {
+        assert!(delays(None).iter().all(|d| *d == 0));
+    }
+
+    /// Bei voller Stärke streut die Startzeit über ±3 Pulse um die feste
+    /// Verzögerung von 3 → Spanne 0..=6, mehrere verschiedene Werte, nie früher
+    /// als das Raster.
+    #[test]
+    fn full_amount_spreads_within_reach() {
+        let d = delays(Some(1.0));
+        assert!(d.iter().all(|v| (0..=6).contains(v)), "{d:?}");
+        let distinct: std::collections::BTreeSet<_> = d.iter().collect();
+        assert!(distinct.len() >= 3, "zu wenig Streuung: {d:?}");
+    }
+
+    /// Geringe Stärke bleibt eng (±1 Puls → 0..=2).
+    #[test]
+    fn small_amount_stays_tight() {
+        let d = delays(Some(0.2));
+        assert!(d.iter().all(|v| (0..=2).contains(v)), "{d:?}");
+    }
+
+    /// 1/f-Eigenschaft: aufeinanderfolgende Würfe hängen zusammen — der mittlere
+    /// Sprung zwischen Nachbarn ist kleiner als bei unabhängigem Rauschen.
+    #[test]
+    fn pink_noise_is_correlated_between_neighbours() {
+        let mut pink = PinkNoise::new(7);
+        let v: Vec<f64> = (0..4000u64).map(|i| pink.next(i * 977)).collect();
+        assert!(v.iter().all(|x| (-1.0..=1.0).contains(x)));
+        let mean = v.iter().sum::<f64>() / v.len() as f64;
+        let var = v.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / v.len() as f64;
+        let lag1 = v.windows(2).map(|w| (w[0] - mean) * (w[1] - mean)).sum::<f64>() / (v.len() - 1) as f64 / var;
+        assert!(lag1 > 0.2, "Nachbarn sollten korrelieren (lag1={lag1})");
+        assert!(mean.abs() < 0.15, "Mittelwert sollte um 0 liegen ({mean})");
     }
 }

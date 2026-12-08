@@ -264,7 +264,8 @@ export type LfoWaveform =
   | "sawUp"
   | "sawDown"
   | "square"
-  | "randomSmooth";
+  | "randomSmooth"
+  | "custom"; // selbst gezeichnete Kontur (`CcLfoLayer.shape`)
 
 /**
  * Wie ein Layer mit dem Ergebnis der darunterliegenden Layer kombiniert wird.
@@ -288,8 +289,14 @@ export interface CcLfoLayer extends CcLayerBase {
   waveform: LfoWaveform;
   /** "bars" = tempo-synchron (rateBars), "hz" = frei laufend (rateHz), unabhängig vom Tempo. */
   rateMode: "bars" | "hz";
-  /** Rate synchron zum Takt, in Takten pro Zyklus (z.B. 1 = 1 Zyklus/Takt, 0.25 = 4/Takt). */
+  /** Alt: Takte pro Zyklus. Wird nur noch gelesen, wenn `rateMult` fehlt (Multiplikator = 1 / rateBars). */
   rateBars: number;
+  /** Geschwindigkeit relativ zum Takt, in Zyklen pro Takt: 1 = ein Zyklus/Takt,
+   *  2 = doppelt so schnell, 0.5 = ein Zyklus über zwei Takte, 0.1 = über zehn. Frei wählbar. */
+  rateMult?: number;
+  /** Eigene Kontur für `waveform: "custom"`: Stützwerte 0..1 über einen Zyklus
+   *  (UI schreibt 64), linear interpoliert und zyklisch geschlossen. */
+  shape?: number[];
   /** Freie Rate in Hz (nur bei rateMode="hz") — für schnelle, nicht taktsynchrone LFOs. */
   rateHz?: number;
   phase: number; // 0..1 Startphase
@@ -679,6 +686,10 @@ export interface Lane {
   /** Humanize: leichte Zufallsstreuung von Timing/Velocity (0..1). */
   humanizeTiming?: number;
   humanizeVelocity?: number;
+  /** Pink-Noise-Startzeit (0..1): jeder Step beginnt etwas vor/nach/auf dem Raster, die
+   *  Abweichung folgt 1/f-Rauschen (driftet langsam, wirkt gespielt). `undefined` = aus.
+   *  Hinweis: die Lane läuft dafür um bis zu ±3 Pulse (1/24 Viertel) fest versetzt. */
+  pinkTiming?: number;
   /** Note-Echo/Delay: abklingende Wiederholungen jeder gespielten Note. */
   echo?: LaneEcho;
   /** Glide/Portamento — sendet CC65/CC5, kein Engine-Timing. */
@@ -1110,6 +1121,7 @@ export type Command =
   | { t: "lane.setTriggerQuantize"; laneId: Id; quantize: TriggerQuantize }
   | { t: "lane.setSwing"; laneId: Id; swing?: number }
   | { t: "lane.setHumanize"; laneId: Id; timing?: number; velocity?: number }
+  | { t: "lane.setPinkTiming"; laneId: Id; amount?: number } // fehlend/0 = aus
   | { t: "lane.setEcho"; laneId: Id; echo: LaneEcho | null } // null löst es
   | { t: "lane.setGlide"; laneId: Id; glide: LaneGlide | null } // sendet CC65/CC5, kein Engine-Timing
   | { t: "lane.setKeytrackStarts"; laneId: Id; starts: boolean } // s. Lane.keytrackSourceStarts

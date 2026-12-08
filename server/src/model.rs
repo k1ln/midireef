@@ -265,6 +265,12 @@ pub struct Lane {
     pub humanize_timing: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub humanize_velocity: Option<f64>,
+    /// Pink-Noise-Startzeit (0..1): jeder Step der Lane beginnt ein wenig
+    /// vor/nach/auf dem Raster, die Abweichung folgt 1/f-Rauschen (driftet
+    /// langsam statt wie weißes Rauschen zu zappeln) — klingt gespielt statt
+    /// zufällig. `None` = aus (`lane.setPinkTiming`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pink_timing: Option<f64>,
     /// Note-Echo/Delay — abklingende Wiederholungen jeder gespielten Note
     /// dieser Lane. `None` = aus (`lane.setEcho`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -304,6 +310,7 @@ impl Lane {
             swing: None,
             humanize_timing: None,
             humanize_velocity: None,
+            pink_timing: None,
             echo: None,
             glide: None,
             slots: serde_json::json!([]),

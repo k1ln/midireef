@@ -68,7 +68,9 @@ export type CcLayer = {
   points?: CcEnvelopePoint[]; // envelope
   waveform?: string; // lfo
   rateMode?: string; // lfo: "bars" | "hz"
-  rateBars?: number; // lfo
+  rateBars?: number; // lfo, alt: Takte pro Zyklus (nur noch Fallback für rateMult)
+  rateMult?: number; // lfo, rateMode="bars": Zyklen pro Takt (×2 = doppelt so schnell wie der Takt)
+  shape?: number[]; // lfo, waveform="custom": gezeichnete Kontur, 0..1 über einen Zyklus
   rateHz?: number; // lfo, rateMode="hz"
   phase?: number; // lfo, 0..1
   rateKeyTrack?: number; // lfo: Rate folgt der auslösenden Note (0 = aus, 1 = ×2/Oktave)
@@ -273,6 +275,8 @@ export interface Lane {
    *  unabhängig schaltbar. `undefined` = aus. */
   humanizeTiming?: number;
   humanizeVelocity?: number;
+  /** Pink-Noise-Startzeit (0..1), `undefined` = aus. */
+  pinkTiming?: number;
   /** Note-Echo/Delay: abklingende Wiederholungen jeder gespielten Note.
    *  `undefined` = aus. */
   echo?: { repeats: number; rateDiv: number; decay: number };
